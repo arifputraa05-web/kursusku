@@ -1,30 +1,44 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
+namespace App\Http\Controllers;
 
-return new class extends Migration
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Participant;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class EnrollmentController extends Controller
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void
+    public function index()
     {
-        Schema::create('participants', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100);
-            $table->string('email', 120)->unique();
-            $table->string('phone', 20)->nullable();
-            $table->timestamps();
-        });
+        $enrollments = Enrollment::with(['participant', 'course'])->latest()->get();[cite: 17]
+        return view('enrollments.index', compact('enrollments'));[cite: 17]
     }
 
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
+    public function create()
     {
-        Schema::dropIfExists('participants');
+        $participants = Participant::orderBy('name')->get();[cite: 17]
+        $courses = Course::where('status', 'aktif')->orderBy('name')->get();[cite: 17]
+        return view('enrollments.create', compact('participants', 'courses'));[cite: 17]
     }
-};
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'participant_id' => ['required', 'exists:participants,id'],
+            'course_id' => [
+                'required',
+                'exists:courses,id',
+                Rule::unique('enrollments')->where(fn ($q) => $q->where('participant_id', $request->participant_id)),
+            ],
+        ], [
+            'course_id.unique' => 'Participant ini sudah terdaftar pada course tersebut.',[cite: 17]
+        ]);
+
+        $data['status'] = 'registered';[cite: 17]
+        Enrollment::create($data);[cite: 17]
+
+        return redirect()->route('enrollments.index')->with('success', 'Enrollment berhasil disimpan.');[cite: 17]
+    }
+}
