@@ -4,7 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\HomeController;
-use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\PublicRegistrationController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman utama
@@ -22,19 +22,25 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard');
 });
 
-// Halaman pendaftaran kursus (alias custom)
-Route::get('/pendaftaran', function () {
-    $participants = DB::table('participants')->orderBy('id')->get();
-    $courses = DB::table('courses')->orderBy('id')->get();
-
-    return view('enrollments.create', compact('participants', 'courses'));
-})->name('enrollments.create');
-
-Route::post('/pendaftaran', [EnrollmentController::class, 'store'])->name('enrollments.store');
+// Registrasi publik visitor ke course (tanpa login)
+Route::get('/pendaftaran', [PublicRegistrationController::class, 'create'])->name('public.register.create');
+Route::post('/pendaftaran', [PublicRegistrationController::class, 'store'])->name('public.register.store');
+Route::get('/pendaftaran/hasil/{enrollment}', [PublicRegistrationController::class, 'result'])->name('public.register.result');
 Route::get('/laporan-pendaftaran', [EnrollmentController::class, 'index'])->name('enrollments.index');
 
-// Route CRUD lengkap Kursus (termasuk index, create, store, show, edit, update, destroy)
-Route::resource('courses', CourseController::class);
+// Route CRUD Kursus (hapus/destroy dipisah khusus Admin)
+Route::resource('courses', CourseController::class)->except(['destroy']);
 
-// Route Resource Enrollment tambahan
-Route::resource('enrollments', EnrollmentController::class)->only(['index', 'create', 'store']);
+// Route Resource Enrollment (index, create, store, edit, update; destroy dipisah khusus Admin)
+Route::resource('enrollments', EnrollmentController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+
+// Fitur khusus Admin: hapus data & kelola akun staff
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::delete('/courses/{course}', [CourseController::class, 'destroy'])->name('courses.destroy');
+    Route::delete('/enrollments/{enrollment}', [EnrollmentController::class, 'destroy'])->name('enrollments.destroy');
+
+    Route::get('/staff', [AuthController::class, 'staffIndex'])->name('staff.index');
+    Route::post('/staff', [AuthController::class, 'storeStaff'])->name('staff.store');
+    Route::patch('/staff/{user}/role', [AuthController::class, 'updateStaffRole'])->name('staff.updateRole');
+    Route::delete('/staff/{user}', [AuthController::class, 'destroyStaff'])->name('staff.destroy');
+});

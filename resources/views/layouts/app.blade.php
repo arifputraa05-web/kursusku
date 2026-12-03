@@ -3,18 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
     <title>@yield('title', 'KursusKu - Belajar Pemrograman')</title>
-
-    <meta name="description"
-          content="KursusKu adalah platform belajar pemrograman dari dasar hingga mahir.">
-
+    <meta name="description" content="KursusKu adalah platform belajar pemrograman dari dasar hingga mahir.">
     <meta name="theme-color" content="#087c78">
 
-    <!-- CSS UTAMA -->
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
 
-    <!-- CSS EMBED UTAMA UNTUK FORMULIR & HALAMAN -->
     <style>
         .form-wrap {
             max-width: 850px;
@@ -131,93 +125,56 @@
         }
     </style>
 
-    <!-- CSS TAMBAHAN SETIAP HALAMAN -->
     @stack('styles')
 </head>
-
 <body>
-
     <div class="page-frame">
-
-        <!-- HEADER -->
         <header class="site-header">
-
-            <!-- LOGO -->
             <a class="brand" href="{{ url('/') }}">
                 <span class="brand-icon">🎓</span>
-
-                <span>
-                    Kursus<span class="brand-highlight">Ku</span>
-                </span>
+                <span>Kursus<span class="brand-highlight">Ku</span></span>
             </a>
 
-            <!-- NAVIGASI -->
             <nav class="main-nav">
+                <a href="{{ url('/') }}" class="{{ request()->is('/') ? 'active' : '' }}">Beranda</a>
+                <a href="{{ route('courses.index') }}" class="{{ request()->is('courses*') ? 'active' : '' }}">Course</a>
+                <a href="{{ route('public.register.create') }}" class="{{ request()->is('pendaftaran') ? 'active' : '' }}">Participant</a>
+                <a href="{{ route('enrollments.create') }}" class="{{ request()->is('enrollments/create') ? 'active' : '' }}">Enrollment</a>
+                <a href="{{ route('enrollments.index') }}" class="{{ request()->is('laporan-pendaftaran') || request()->is('enrollments') ? 'active' : '' }}">Laporan</a>
 
-                <a href="{{ url('/') }}"
-                   class="{{ request()->is('/') ? 'active' : '' }}">
-                    Beranda
-                </a>
+                @auth
+                    @if(auth()->user()->role === 'admin')
+                        <a href="{{ route('staff.index') }}" class="{{ request()->is('staff*') ? 'active' : '' }}">Akun Staff</a>
+                    @endif
 
-                <a href="{{ url('/pendaftaran') }}"
-                   class="{{ request()->is('pendaftaran') ? 'active' : '' }}">
-                    Pendaftaran
-                </a>
-
-                <a href="{{ url('/#contoh') }}">
-                    Contoh PHP
-                </a>
-
-                <a href="{{ url('/pendaftaran') }}" class="btn-pill">
-                    Daftar Sekarang <span>→</span>
-                </a>
-
+                    <a href="{{ route('dashboard') }}" class="{{ request()->is('dashboard') ? 'active' : '' }}">{{ auth()->user()->name }}</a>
+                @else
+                    <a href="{{ route('login') }}" class="{{ request()->is('login') ? 'active' : '' }}">Login</a>
+                @endauth
             </nav>
-
         </header>
 
-        <!-- KONTEN HALAMAN -->
         <div class="page-content">
-
             @yield('content')
-
         </div>
 
-        <!-- FOOTER -->
         <footer class="site-footer">
-
             <div class="footer-content">
-
                 <div class="footer-brand">
                     🎓 Kursus<span class="brand-highlight">Ku</span>
                 </div>
-
-                <p>
-                    Belajar, berkembang, dan tingkatkan kemampuan
-                    pemrogramanmu bersama KursusKu.
-                </p>
-
+                <p>Belajar, berkembang, dan tingkatkan kemampuan pemrogramanmu bersama KursusKu.</p>
                 <div class="footer-links">
                     <a href="{{ url('/') }}">Beranda</a>
                     <a href="{{ url('/pendaftaran') }}">Pendaftaran</a>
                     <a href="{{ url('/#contoh') }}">Contoh PHP</a>
                 </div>
-
                 <div class="footer-line"></div>
-
-                <small>
-                    © {{ date('Y') ?> KursusKu.
-                    Belajar dan berkembang bersama.
-                </small>
-
+                <small>© {{ date('Y') }} KursusKu. Belajar dan berkembang bersama.</small>
             </div>
-
         </footer>
-
     </div>
 
-    <!-- JAVASCRIPT TAMBAHAN -->
     @stack('scripts')
-
 </body>
 </html>

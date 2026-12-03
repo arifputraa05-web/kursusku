@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -79,5 +80,54 @@ class AuthController extends Controller
 
         return redirect()->route('login')
             ->with('status', 'Password berhasil direset. Silakan login dengan password baru.');
+    }
+
+    // === FITUR KELOLA AKUN STAFF (KHUSUS ADMIN) ===
+
+    public function staffIndex()
+    {
+        $staffs = User::orderBy('id')->get();
+        return view('staff.index', compact('staffs'));
+    }
+
+    public function storeStaff(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'min:6'],
+            'role' => ['required', Rule::in(['admin', 'operator'])],
+        ]);
+
+        User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => $data['role'],
+        ]);
+
+        return redirect()->route('staff.index')->with('success', 'Akun staff berhasil ditambahkan.');
+    }
+
+    public function updateStaffRole(Request $request, User $user)
+    {
+        $data = $request->validate([
+            'role' => ['required', Rule::in(['admin', 'operator'])],
+        ]);
+
+        $user->update(['role' => $data['role']]);
+
+        return redirect()->route('staff.index')->with('success', 'Role staff berhasil diperbarui.');
+    }
+
+    public function destroyStaff(User $user)
+    {
+        if ($user->id === Auth::id()) {
+            return redirect()->route('staff.index')->with('error', 'Tidak dapat menghapus akun yang sedang login.');
+        }
+
+        $user->delete();
+
+        return redirect()->route('staff.index')->with('success', 'Akun staff berhasil dihapus.');
     }
 }

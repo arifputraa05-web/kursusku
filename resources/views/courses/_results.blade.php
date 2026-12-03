@@ -38,16 +38,18 @@
                                 <a href="{{ route('courses.edit', $course) }}" class="kk-act-btn kk-act-edit">
                                     Edit
                                 </a>
-                                <form action="{{ route('courses.destroy', $course) }}"
-                                      method="POST"
-                                      class="d-inline"
-                                      onsubmit="return confirm('Yakin ingin menghapus kursus ini?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="kk-act-btn kk-act-delete">
-                                        Hapus
-                                    </button>
-                                </form>
+                                @if(auth()->check() && auth()->user()->role === 'admin')
+                                    <form action="{{ route('courses.destroy', $course) }}"
+                                          method="POST"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Yakin ingin menghapus kursus ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="kk-act-btn kk-act-delete">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

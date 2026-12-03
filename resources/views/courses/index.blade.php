@@ -34,6 +34,29 @@
         font-size: 14px;
         color: #64748b;
     }
+    .kk-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .kk-btn-staff {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        background-color: #16a34a;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 14px;
+        text-decoration: none;
+        border: 1px solid #15803d;
+    }
+    .kk-btn-staff:hover {
+        background-color: #15803d;
+        color: #ffffff;
+    }
     .kk-btn-add {
         display: inline-flex;
         align-items: center;
@@ -339,9 +362,17 @@
             <p class="kk-page-subtitle">Kelola data kursus yang tersedia.</p>
         </div>
 
-        <a href="{{ route('courses.create') }}" class="kk-btn-add">
-            + Tambah Kursus
-        </a>
+        <div class="kk-head-actions">
+            @if(auth()->check() && auth()->user()->role === 'admin')
+                <a href="{{ route('staff.index') }}" class="kk-btn-staff">
+                    Kelola Staff
+                </a>
+            @endif
+
+            <a href="{{ route('courses.create') }}" class="kk-btn-add">
+                + Tambah Kursus
+            </a>
+        </div>
     </div>
 
     @if(session('success'))

@@ -146,6 +146,9 @@
             <a href="{{ url('/courses') }}">Daftar Kursus</a>
             <a href="{{ url('/pendaftaran') }}">Pendaftaran</a>
             <a href="{{ url('/laporan-pendaftaran') }}">Laporan</a>
+            @if(auth()->check() && auth()->user()->role === 'admin')
+                <a href="{{ route('staff.index') }}">Kelola Staff</a>
+            @endif
             <a href="{{ route('dashboard') }}" class="active">Profil / Dashboard</a>
             <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                 @csrf
@@ -166,6 +169,7 @@
             <div class="profile-box">
                 <div class="profile-row"><strong>Nama:</strong> {{ $user->name }}</div>
                 <div class="profile-row"><strong>Email:</strong> {{ $user->email }}</div>
+                <div class="profile-row"><strong>Role:</strong> {{ strtoupper($user->role ?? 'operator') }}</div>
                 <div class="profile-row"><strong>Status Login:</strong> Aktif</div>
             </div>
 
@@ -173,6 +177,9 @@
                 <a href="{{ url('/courses') }}" class="btn-gold">Jelajahi Kursus →</a>
                 <a href="{{ url('/pendaftaran') }}" class="btn-outline-green">Daftar Kursus Baru</a>
                 <a href="{{ url('/laporan-pendaftaran') }}" class="btn-outline-green">Lihat Laporan</a>
+                @if(auth()->check() && auth()->user()->role === 'admin')
+                    <a href="{{ route('staff.index') }}" class="btn-outline-green">Kelola Akun Staff</a>
+                @endif
             </div>
         </div>
     </div>
