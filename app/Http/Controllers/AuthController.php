@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -51,8 +53,106 @@ class AuthController extends Controller
 
     public function dashboard()
     {
+        $totalCourses = Course::count();
+        $openCourses = Course::where('status', 'open')->count();
+        $closedCourses = Course::where('status', 'closed')->count();
+        $draftCourses = Course::where('status', 'draft')->count();
+        $totalQuota = (int) Course::sum('quota');
+
+        $totalEnrollments = Enrollment::count();
+
+        $estimatedRevenue = (int) Enrollment::query()
+            ->join('courses', 'enrollments.course_id', '=', 'courses.id')
+            ->where(function ($query) {
+                $query->whereNull('enrollments.status')
+                    ->orWhereNotIn('enrollments.status', ['cancelled', 'rejected', 'batal', 'ditolak']);
+            })
+            ->sum('courses.fee');
+
+        // 3 KPI tambahan dari database
+        $enrollmentsThisMonth = Enrollment::query()
+            ->whereYear('created_at', now()->year)
+            ->whereMonth('created_at', now()->month)
+            ->count();
+
+        $topCourse = Course::query()
+            ->withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->orderBy('name')
+            ->first();
+
+        $topCourseLabel = ($topCourse && $topCourse->enrollments_count > 0)
+            ? $topCourse->name
+            : 'Belum ada data';
+
+        $quotaUsageRate = $totalQuota > 0
+            ? round(($totalEnrollments / $totalQuota) * 100, 1)
+            : 0;
+
+        // Data Grafik 1: Enrollment per Course (maksimal 8 course teratas)
+        $chartCourseRows = Course::query()
+            ->withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->orderBy('name')
+            ->take(8)
+            ->get();
+
+        $enrollmentChartLabels = $chartCourseRows->pluck('name')->values();
+        $enrollmentChartTotals = $chartCourseRows->pluck('enrollments_count')->map(fn ($v) => (int) $v)->values();
+
+        // Data Grafik 2: Trend Enrollment 6 bulan terakhir (kronologis: terlama -> terbaru)
+        $trendLabels = [];
+        $trendTotals = [];
+
+        for ($i = 5; $i >= 0; $i--) {
+            $monthDate = now()->copy()->startOfMonth()->subMonths($i);
+            $trendLabels[] = $monthDate->translatedFormat('M Y');
+            $trendTotals[] = (int) Enrollment::query()
+                ->whereYear('created_at', $monthDate->year)
+                ->whereMonth('created_at', $monthDate->month)
+                ->count();
+        }
+
+        $courseAnalytics = Course::query()
+            ->withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->orderBy('name')
+            ->take(6)
+            ->get();
+
+        $enrollmentByStatus = Enrollment::query()
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->orderByDesc('total')
+            ->get();
+
+        $recentEnrollments = Enrollment::query()
+            ->with(['participant', 'course'])
+            ->latest()
+            ->take(5)
+            ->get();
+
         return view('auth.dashboard', [
             'user' => Auth::user(),
+            'analytics' => [
+                'total_courses' => $totalCourses,
+                'open_courses' => $openCourses,
+                'closed_courses' => $closedCourses,
+                'draft_courses' => $draftCourses,
+                'total_quota' => $totalQuota,
+                'total_enrollments' => $totalEnrollments,
+                'estimated_revenue' => $estimatedRevenue,
+                'enrollments_this_month' => $enrollmentsThisMonth,
+                'top_course_label' => $topCourseLabel,
+                'quota_usage_rate' => $quotaUsageRate,
+                'enrollment_chart_labels' => $enrollmentChartLabels,
+                'enrollment_chart_totals' => $enrollmentChartTotals,
+                'trend_labels' => $trendLabels,
+                'trend_totals' => $trendTotals,
+                'course_analytics' => $courseAnalytics,
+                'enrollment_by_status' => $enrollmentByStatus,
+                'recent_enrollments' => $recentEnrollments,
+            ],
         ]);
     }
 

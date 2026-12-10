@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EnrollmentController;
@@ -34,8 +35,10 @@ Route::resource('courses', CourseController::class)->except(['destroy']);
 // Route Resource Enrollment (index, create, store, edit, update; destroy dipisah khusus Admin)
 Route::resource('enrollments', EnrollmentController::class)->only(['index', 'create', 'store', 'edit', 'update']);
 
-// Fitur khusus Admin: hapus data & kelola akun staff
+// Fitur khusus Admin: audit log, hapus data & kelola akun staff
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
+
     Route::delete('/courses/{course}', [CourseController::class, 'destroy'])->name('courses.destroy');
     Route::delete('/enrollments/{enrollment}', [EnrollmentController::class, 'destroy'])->name('enrollments.destroy');
 

@@ -25,6 +25,7 @@ class UpdateCourseRequest extends FormRequest
             ],
             'name' => 'required|string|min:3|max:120',
             'description' => 'nullable|string|max:2000',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'fee' => 'required|integer|min:0',
             'quota' => 'required|integer|between:1,500',
             'start_date' => 'required|date',

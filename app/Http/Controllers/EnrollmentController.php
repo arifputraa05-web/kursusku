@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Participant;
+use App\Support\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -46,7 +47,15 @@ class EnrollmentController extends Controller
         ]);
 
         $data['status'] = 'registered';
-        Enrollment::create($data);
+        $enrollment = Enrollment::create($data);
+        $enrollment->loadMissing(['participant', 'course']);
+
+        AuditLogger::record(
+            'CREATE',
+            'Enrollment',
+            $enrollment->id,
+            'Mendaftarkan ' . ($enrollment->participant->name ?? 'Peserta') . ' ke Course ' . ($enrollment->course->name ?? 'Course') . '.'
+        );
 
         return redirect()->route('enrollments.index')->with('success', 'Enrollment berhasil disimpan.');
     }
@@ -75,6 +84,14 @@ class EnrollmentController extends Controller
         ]);
 
         $enrollment->update($data);
+        $enrollment->loadMissing(['participant', 'course']);
+
+        AuditLogger::record(
+            'UPDATE',
+            'Enrollment',
+            $enrollment->id,
+            'Memperbarui enrollment ' . ($enrollment->participant->name ?? 'Peserta') . ' pada Course ' . ($enrollment->course->name ?? 'Course') . ' (status: ' . $enrollment->status . ').'
+        );
 
         return redirect()->route('enrollments.index')->with('success', 'Data pendaftaran berhasil diperbarui.');
     }
@@ -83,7 +100,19 @@ class EnrollmentController extends Controller
     {
         abort_unless(auth()->check() && auth()->user()->role === 'admin', 403);
 
+        $enrollment->loadMissing(['participant', 'course']);
+        $enrollmentId = $enrollment->id;
+        $participantName = $enrollment->participant->name ?? 'Peserta';
+        $courseName = $enrollment->course->name ?? 'Course';
+
         $enrollment->delete();
+
+        AuditLogger::record(
+            'DELETE',
+            'Enrollment',
+            $enrollmentId,
+            "Menghapus enrollment {$participantName} pada Course {$courseName}."
+        );
 
         return redirect()->route('enrollments.index')->with('success', 'Data pendaftaran berhasil dihapus.');
     }

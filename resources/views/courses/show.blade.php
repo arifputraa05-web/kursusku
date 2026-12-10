@@ -93,6 +93,54 @@
         padding: 28px 32px;
     }
 
+    .course-banner-box {
+        margin-bottom: 24px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #e2ecec;
+        background-color: #f4faf9;
+    }
+
+    .course-banner-img {
+        display: block;
+        width: 100%;
+        max-height: 320px;
+        object-fit: cover;
+    }
+
+    .course-banner-placeholder {
+        padding: 36px 20px;
+        text-align: center;
+        color: #527070;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .course-video-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #075e60;
+        margin-bottom: 10px;
+    }
+
+    .course-video-player {
+        display: block;
+        width: 100%;
+        max-height: 340px;
+        border-radius: 12px;
+        background-color: #000000;
+    }
+
+    .course-icon-thumb {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+        border-radius: 8px;
+        border: 1px solid #e2ecec;
+        padding: 4px;
+        background-color: #f8fafc;
+    }
+
     .detail-list {
         margin: 0;
         display: grid;
@@ -159,7 +207,44 @@
     </div>
 
     <div class="detail-card">
+        <div class="course-banner-box">
+            @if ($course->imageUrl())
+                <img
+                    src="{{ $course->imageUrl() }}"
+                    alt="Foto {{ $course->name }}"
+                    class="course-banner-img"
+                >
+            @else
+                <div class="course-banner-placeholder">
+                    Belum ada foto kursus yang diunggah.
+                </div>
+            @endif
+        </div>
+
+        @if ($course->video)
+            <div class="course-banner-box" style="padding: 16px;">
+                <div class="course-video-title">Video Singkat Materi Kursus</div>
+                <video controls class="course-video-player">
+                    <source src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($course->video) }}">
+                    Browser Anda tidak mendukung pemutar video HTML5.
+                </video>
+            </div>
+        @endif
+
         <dl class="detail-list">
+            <dt>Icon</dt>
+            <dd>
+                @if ($course->icon)
+                    <img
+                        src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($course->icon) }}"
+                        alt="Icon {{ $course->name }}"
+                        class="course-icon-thumb"
+                    >
+                @else
+                    -
+                @endif
+            </dd>
+
             <dt>Kode</dt>
             <dd><strong>{{ $course->code }}</strong></dd>
 
@@ -175,8 +260,11 @@
             <dt>Kuota</dt>
             <dd>{{ $course->quota }} peserta</dd>
 
+            <dt>Jumlah Pendaftar</dt>
+            <dd>{{ $course->enrollments_count ?? $course->enrollments()->count() }} peserta</dd>
+
             <dt>Tanggal Mulai</dt>
-            <dd>{{ $course->start_date?->format('d-m-Y') }}</dd>
+            <dd>{{ $course->start_date?->format('d-m-Y') ?: '-' }}</dd>
 
             <dt>Status</dt>
             <dd><span class="status-pill">{{ ucfirst($course->status) }}</span></dd>

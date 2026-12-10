@@ -4,6 +4,7 @@
             <thead>
                 <tr>
                     <th>No</th>
+                    <th>Foto</th>
                     <th>Kode</th>
                     <th>Nama Kursus</th>
                     <th>Biaya</th>
@@ -17,6 +18,17 @@
                 @forelse($courses as $course)
                     <tr>
                         <td>{{ $courses->firstItem() + $loop->index }}</td>
+                        <td>
+                            @if($course->imageUrl())
+                                <img src="{{ $course->imageUrl() }}"
+                                     alt="Foto {{ $course->name }}"
+                                     style="width: 56px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; display: block;">
+                            @else
+                                <span style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 40px; border-radius: 8px; background-color: #f1f5f9; color: #64748b; font-size: 11px; font-weight: 600;">
+                                    No Foto
+                                </span>
+                            @endif
+                        </td>
                         <td><span class="kk-code">{{ $course->code }}</span></td>
                         <td><strong>{{ $course->name }}</strong></td>
                         <td>Rp {{ number_format($course->fee, 0, ',', '.') }}</td>
@@ -55,7 +67,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #64748b; padding: 28px 16px;">
+                        <td colspan="8" style="text-align: center; color: #64748b; padding: 28px 16px;">
                             Tidak ada kursus yang sesuai pencarian/filter.
                         </td>
                     </tr>
